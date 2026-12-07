@@ -121,8 +121,7 @@ jobs:
           set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE_TAG"
-          image_reference=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE_TAG")
-          digest="${image_reference#*@}"
+          digest=$(docker buildx imagetools inspect "$IMAGE_TAG" --format '{{.Manifest.Digest}}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Published $IMAGE@$digest"
