@@ -23,7 +23,7 @@ class ArtifactRedirect(urllib.request.HTTPRedirectHandler):
         return urllib.request.Request(new_url)
 
 
-def read_api(path, token, payload=None, *, limit=1048576):
+def read_api(path, token, payload=None, *, limit=1048576, allow_not_found=False):
     request = urllib.request.Request(
         REPOSITORY + path,
         headers={
@@ -39,6 +39,8 @@ def read_api(path, token, payload=None, *, limit=1048576):
         with opener.open(request, timeout=30) as response:
             value = response.read(limit + 1)
     except urllib.error.HTTPError as error:
+        if allow_not_found and error.code == 404:
+            return None
         raise RuntimeError(f"GitHub deployment API returned HTTP {error.code} for {path}") from None
     if len(value) > limit:
         raise ValueError(f"Response from {path} exceeded {limit} bytes")
@@ -46,13 +48,19 @@ def read_api(path, token, payload=None, *, limit=1048576):
 
 
 def wait_for_deploy(run_id, token):
-    deadline = time.monotonic() + 16 * 60
+    started = time.monotonic()
+    deadline = started + 16 * 60
+    # The dispatch endpoint can return an ID before the run is visible to GET.
+    visibility_deadline = started + 2 * 60
+    path = f"/actions/runs/{run_id}"
     while time.monotonic() < deadline:
-        run = json.loads(read_api(f"/actions/runs/{run_id}", token))
-        if run["status"] == "completed":
-            if run["conclusion"] != "success":
-                raise RuntimeError(f"Private deployment run {run_id} concluded {run['conclusion']}")
-            return
+        response = read_api(path, token, allow_not_found=time.monotonic() < visibility_deadline)
+        if response is not None:
+            run = json.loads(response)
+            if run["status"] == "completed":
+                if run["conclusion"] != "success":
+                    raise RuntimeError(f"Private deployment run {run_id} concluded {run['conclusion']}")
+                return
         time.sleep(10)
     raise RuntimeError(f"Private deployment run {run_id} did not complete in 16 minutes")
 
