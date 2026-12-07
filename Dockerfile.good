@@ -9,7 +9,8 @@ RUN python -m venv /opt/venv
 
 COPY requirements.lock.txt .
 RUN /opt/venv/bin/pip install --upgrade pip==26.3 \
-    && /opt/venv/bin/pip install -r requirements.lock.txt
+    && /opt/venv/bin/pip install -r requirements.lock.txt \
+    && /opt/venv/bin/python -m pip uninstall -y pip
 
 FROM ${PYTHON_BASE} AS runtime
 
@@ -20,7 +21,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && /usr/local/bin/python -m pip uninstall -y pip
 
 RUN groupadd --system appuser \
     && useradd --system --gid appuser --create-home appuser
