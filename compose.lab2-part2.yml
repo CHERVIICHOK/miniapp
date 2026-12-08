@@ -1,0 +1,21 @@
+name: miniapp-lr2-part2
+
+services:
+  backend:
+    cpus: "${LR2_BACKEND_CPUS:-1.0}"
+    mem_limit: "${LR2_BACKEND_MEMORY:-384m}"
+    memswap_limit: "${LR2_BACKEND_MEMORY:-384m}"
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:8082:80"
+
+volumes:
+  miniapp_pgdata:
+    name: miniapp_lr2_part2_pgdata
+
+networks:
+  frontend_net:
+    name: miniapp_lr2_part2_frontend_net
+  backend_net:
+    name: miniapp_lr2_part2_backend_net
