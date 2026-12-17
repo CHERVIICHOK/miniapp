@@ -1,0 +1,5 @@
+ARG BASE_IMAGE=ghcr.io/cherviichok/miniapp-lab3@sha256:a460a2dbd9adef5ba49b80bdbefcdc936f8eaf35b74bacd937c5d2adcd0c8043
+FROM ${BASE_IMAGE}
+
+LABEL org.opencontainers.image.version="broken-v1"
+CMD ["python", "-c", "print('Intentional Lab 3 startup failure'); raise SystemExit(42)"]

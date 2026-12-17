@@ -1,0 +1,32 @@
+name: miniapp-lr3-rollback
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: miniapp
+      POSTGRES_USER: miniapp
+      POSTGRES_PASSWORD: ${LR3_ROLLBACK_DB_PASSWORD:?run release.ps1 first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - --host=127.0.0.1
+        - --username=miniapp
+        - --dbname=miniapp
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  app:
+    image: ${LR3_ROLLBACK_IMAGE:-miniapp-lr3-rollback:unset}
+    environment:
+      APP_MODE: compose
+      DATABASE_URL: postgresql://miniapp:${LR3_ROLLBACK_DB_PASSWORD:?run release.ps1 first}@db:5432/miniapp
+    ports:
+      - "127.0.0.1:8094:8000"
+
+volumes:
+  pgdata:
